@@ -16,8 +16,8 @@
   }
   body.cal { cursor: default; }
 
-  /* Warped surface (corner-pin via matrix3d). */
-  #stage {
+  /* Warped surfaces (corner-pin via matrix3d). #lidLayer sits above the mask. */
+  #stage, #lidLayer {
     position: absolute;
     left: 0;
     top: 0;
@@ -26,6 +26,7 @@
     transform-origin: 0 0;
     overflow: hidden;
   }
+  #lidLayer { z-index: 4; pointer-events: none; }
   body.cal #stage {
     outline: 2px solid #0af;
     outline-offset: -2px;
@@ -101,6 +102,7 @@
 <div class="h" data-i="2"></div>
 <div class="h" data-i="3"></div>
 <svg id="mask"></svg>
+<div id="lidLayer"></div>
 
 <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
 <script src="/live.js"></script>
@@ -112,6 +114,7 @@
    *        R = reset corners   T = test   F / double-click = fullscreen
    */
   const stage = document.getElementById('stage');
+  const lidLayer = document.getElementById('lidLayer'); // above the mask, so the cloche is never masked
   const handles = [...document.querySelectorAll('.h')];
   const KEY = 'pm-corners';
   const DEFAULT = [[0, 0], [1, 0], [0, 1], [1, 1]]; // TL, TR, BL, BR (normalized)
@@ -127,7 +130,7 @@
   let swapping = false;
 
   import('/cloche.js')
-    .then((m) => { cloche = m.createCloche(stage); })
+    .then((m) => { cloche = m.createCloche(lidLayer); })
     .catch((err) => console.warn('Cloche unavailable, swapping without it', err));
 
   const icon = (item) => item.image ? `<img src="${item.image}" alt="">` : item.emoji;
@@ -206,7 +209,7 @@
     const dst = corners.map(([x, y]) => [x * w, y * h]);
     const t = mul(basis(dst), adj(basis(src)));
     for (let i = 0; i < 9; i++) t[i] /= t[8];
-    stage.style.transform = `matrix3d(${[
+    stage.style.transform = lidLayer.style.transform = `matrix3d(${[
       t[0], t[3], 0, t[6],
       t[1], t[4], 0, t[7],
       0, 0, 1, 0,

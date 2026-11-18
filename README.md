@@ -40,7 +40,7 @@ The browser saves the corner positions and the mask, so they're still there afte
 
 ### Mask
 
-The mask is a closed shape. Everything outside it is black, so you can black out parts of the surface. Press `M` to edit it:
+The mask is a closed shape. Everything outside it is black, so you can black out parts of the surface. The cloche is drawn above the mask, so it's never cut off. Press `M` to edit it:
 
 - **Click** on an empty spot to add a point. After 3 points the shape closes.
 - **Click a line** to insert a new point on it.
