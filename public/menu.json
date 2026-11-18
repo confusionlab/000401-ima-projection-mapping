@@ -10,13 +10,13 @@
       "image": "/img/ultratech-tubers.png"
     },
     {
-      "id": "crispy-uranium-sando",
-      "name": "Crispy Uranium Sando",
+      "id": "crispy-uranium-waffle",
+      "name": "Crispy Uranium Waffle",
       "description": "Sourdough bread, butter, uranium, burrata, crispy chicken cutlet",
       "price": "$85",
-      "emoji": "🥪",
+      "emoji": "🧇",
       "color": "#7dff4f",
-      "image": "/img/crispy-uranium-sando.png"
+      "image": "/img/crispy-uranium-waffle.png"
     },
     {
       "id": "authentic-fiberglass-salad",
