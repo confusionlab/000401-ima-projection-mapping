@@ -15,7 +15,8 @@
       "description": "Sourdough bread, butter, uranium, burrata, crispy chicken cutlet",
       "price": "$85",
       "emoji": "🥪",
-      "color": "#7dff4f"
+      "color": "#7dff4f",
+      "image": "/img/crispy-uranium-sando.png"
     },
     {
       "id": "authentic-fiberglass-salad",
