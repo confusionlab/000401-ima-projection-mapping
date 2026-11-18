@@ -26,7 +26,20 @@
     transform-origin: 0 0;
     overflow: hidden;
   }
-  #lidLayer { z-index: 4; pointer-events: none; }
+  #lidLayer {
+    z-index: 4;
+    pointer-events: none;
+    /* Feather the edges so the cloche fades out instead of being cut off at the projector edge. */
+    --feather: 14vmin;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+    mask-composite: intersect;
+  }
   body.cal #stage {
     outline: 2px solid #0af;
     outline-offset: -2px;
