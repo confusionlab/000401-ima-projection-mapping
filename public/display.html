@@ -95,6 +95,23 @@
     z-index: 2;
   }
   body.cal .h { display: block; }
+
+  /* Mask: everything outside the polygon is black. Drawn in screen space. */
+  #mask {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+  body.masking { cursor: crosshair; }
+  body.masking #mask { pointer-events: auto; }
+  #mask .fill { fill: #000; fill-rule: evenodd; pointer-events: none; }
+  body.masking #mask .fill { fill: rgba(0, 0, 0, .75); }
+  #mask .outline { fill: none; stroke: #f0a; stroke-width: 2; pointer-events: none; }
+  #mask .edge { stroke: transparent; stroke-width: 18; cursor: copy; }
+  #mask .pt { fill: #fff; stroke: #f0a; stroke-width: 3; cursor: move; }
 </style>
 </head>
 <body>
@@ -103,11 +120,14 @@
 <div class="h" data-i="1"></div>
 <div class="h" data-i="2"></div>
 <div class="h" data-i="3"></div>
+<svg id="mask"></svg>
 
 <script src="/live.js"></script>
 <script>
   /*
    * Keys:  C = calibrate (drag corners; 1-4 + arrows to nudge, Shift = x10)
+   *        M = mask (click = add point, click a line = insert, drag = move,
+   *                      right-click = delete point, Backspace = clear)
    *        R = reset corners   T = test   F / double-click = fullscreen
    */
   const stage = document.getElementById('stage');
@@ -218,6 +238,72 @@
     });
   });
 
+  // ---------- Mask ----------
+  const MASK_KEY = 'pm-mask';
+  const maskSvg = document.getElementById('mask');
+  let mask = JSON.parse(localStorage.getItem(MASK_KEY) || '[]'); // normalized [x, y] points
+  const saveMask = () => localStorage.setItem(MASK_KEY, JSON.stringify(mask));
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const at = (e) => [clamp(e.clientX / innerWidth), clamp(e.clientY / innerHeight)];
+
+  function renderMask() {
+    const w = innerWidth, h = innerHeight;
+    const pts = mask.map(([x, y]) => [x * w, y * h]);
+    const n = pts.length;
+    const poly = pts.map((p) => p.join(',')).join(' ');
+    let html = '';
+    if (n >= 3) html += `<path class="fill" d="M0 0H${w}V${h}H0Z M${pts.map((p) => p.join(' ')).join(' L')}Z"/>`;
+    if (document.body.classList.contains('masking')) {
+      if (n >= 2) html += `<${n >= 3 ? 'polygon' : 'polyline'} class="outline" points="${poly}"/>`;
+      const edges = n >= 3 ? n : n - 1;
+      for (let i = 0; i < edges; i++) {
+        const [a, b] = [pts[i], pts[(i + 1) % n]];
+        html += `<line class="edge" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+      }
+      pts.forEach(([x, y], i) => { html += `<circle class="pt" data-i="${i}" cx="${x}" cy="${y}" r="9"/>`; });
+    }
+    maskSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    maskSvg.innerHTML = html;
+  }
+
+  function dragPoint(i) {
+    const move = (ev) => { mask[i] = at(ev); renderMask(); };
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      saveMask();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  }
+
+  maskSvg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.ctrlKey) return;
+    const { classList, dataset } = e.target;
+    let i;
+    if (classList.contains('pt')) i = +dataset.i;                                 // move
+    else if (classList.contains('edge')) mask.splice((i = +dataset.i + 1), 0, at(e)); // insert on line
+    else mask.push(at(e)), (i = mask.length - 1);                                  // add
+    renderMask();
+    saveMask();
+    dragPoint(i);
+  });
+  maskSvg.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!e.target.classList.contains('pt')) return;
+    mask.splice(+e.target.dataset.i, 1);
+    saveMask();
+    renderMask();
+  });
+
+  // Only one editor at a time.
+  function setMode(mode) {
+    for (const m of ['cal', 'masking']) {
+      document.body.classList.toggle(m, m === mode && !document.body.classList.contains(m));
+    }
+    renderMask();
+  }
+
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.();
@@ -225,7 +311,13 @@
 
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'c') document.body.classList.toggle('cal');
+    if (k === 'c') setMode('cal');
+    else if (k === 'm') setMode('masking');
+    else if (document.body.classList.contains('masking') && (k === 'backspace' || k === 'delete')) {
+      mask = [];
+      saveMask();
+      renderMask();
+    }
     else if (k === 'f') fullscreen();
     else if (k === 'r') {
       corners = DEFAULT.map((p) => [...p]);
@@ -245,9 +337,12 @@
       active = +k - 1;
     }
   });
-  addEventListener('dblclick', (e) => { if (!e.target.classList.contains('h')) fullscreen(); });
-  addEventListener('resize', apply);
+  addEventListener('dblclick', (e) => {
+    if (!e.target.classList.contains('h') && !document.body.classList.contains('masking')) fullscreen();
+  });
+  addEventListener('resize', () => { apply(); renderMask(); });
   apply();
+  renderMask();
 </script>
 </body>
 </html>

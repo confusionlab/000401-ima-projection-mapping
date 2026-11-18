@@ -33,9 +33,22 @@ The latest order stays on screen until the next order replaces it. It also comes
 | `C`                 | Calibrate: drag the 4 corners onto the surface  |
 | `1`–`4` + arrows    | Nudge a corner by 1 px (hold Shift for 10 px)   |
 | `R`                 | Reset corners                                   |
+| `M`                 | Mask: show / hide the mask editor               |
 | `T`                 | Play a test animation                           |
 
-The browser saves the corner positions, so they're still there after a reload.
+The browser saves the corner positions and the mask, so they're still there after a reload.
+
+### Mask
+
+The mask is a closed shape. Everything outside it is black, so you can black out parts of the surface. Press `M` to edit it:
+
+- **Click** on an empty spot to add a point. After 3 points the shape closes.
+- **Click a line** to insert a new point on it.
+- **Drag** a point to move it.
+- **Right-click** a point to delete it.
+- **Backspace** clears the whole mask.
+
+Press `M` again to hide the editor. The mask stays on.
 
 ## Menu
 
