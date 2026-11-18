@@ -7,137 +7,228 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Menu</title>
 <style>
+  @font-face { font-family: "Cormorant"; font-weight: 500; font-style: normal; src: url(/fonts/cormorant-garamond-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant"; font-weight: 600; font-style: normal; src: url(/fonts/cormorant-garamond-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant"; font-weight: 400; font-style: italic; src: url(/fonts/cormorant-garamond-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant"; font-weight: 500; font-style: italic; src: url(/fonts/cormorant-garamond-500-italic.woff2) format("woff2"); }
+
+  :root {
+    --ink: #2a2119;
+    --muted: #6e5d4a;
+    --gold: #9c7c43;
+    --paper: #f6f0e4;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    background: #111;
-    color: #f5f5f5;
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 40%, #fcf9f2 0%, var(--paper) 55%, #e9dec8 100%);
+    color: var(--ink);
+    font-family: "Cormorant", "Cormorant Garamond", "Bodoni 72", Didot, Baskerville, Georgia, serif;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     overflow: hidden;
   }
-  #grid {
-    height: 100%;
-    display: grid;
-    grid-template-columns: repeat(var(--cols, 4), 1fr);
-    grid-auto-rows: 1fr;
-    gap: 2vmin;
-    padding: max(3vmin, env(safe-area-inset-top)) 3vmin max(3vmin, env(safe-area-inset-bottom));
+
+  /* Double gold rule around the page. */
+  .frame {
+    position: fixed;
+    inset: max(3vmin, env(safe-area-inset-top)) 3vmin max(3vmin, env(safe-area-inset-bottom));
+    border: 1px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4vmin 6vmin;
   }
+  .frame::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+    pointer-events: none;
+  }
+  .crest { width: min(34vmin, 260px); color: var(--gold); flex: none; }
+  .crest.bottom { transform: scaleY(-1); }
+
+  #list {
+    list-style: none;
+    flex: 1;
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    overflow-y: auto;
+    padding: 2vmin 0;
+  }
+
   .item {
     border: 0;
-    border-radius: 3vmin;
-    background: #1d1d1d;
+    background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1.5vmin;
-    position: relative;
-    overflow: hidden;
-    transition: transform .15s ease, background .2s ease;
-    container-type: size;
+    gap: 1.1vmin;
+    padding: 2vmin 5vmin;
+    border-radius: 2px;
+    text-align: center;
+    transition: background .2s ease, transform .15s ease;
   }
-  .item::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 45%, var(--c) 0%, transparent 65%);
-    opacity: .18;
-    transition: opacity .2s ease;
+  .item:active { background: color-mix(in srgb, var(--gold) 10%, transparent); transform: scale(.985); }
+  .item:active .name { color: var(--gold); }
+  .name {
+    font-weight: 600;
+    font-size: clamp(22px, 4.4vmin, 48px);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    padding-left: .2em; /* balance trailing letter-spacing */
+    transition: color .2s ease;
   }
-  .item:active { transform: scale(.96); }
-  .item:active::before { opacity: .45; }
-  .item .icon { font-size: clamp(44px, min(38cqw, 30cqh), 240px); line-height: 1; position: relative; margin-bottom: 1vmin; }
-  .icon { line-height: 1; position: relative; }
-  .icon img { width: 1em; height: 1em; object-fit: contain; display: block; }
-  .name { font-size: clamp(18px, 3.2vmin, 40px); font-weight: 700; letter-spacing: .01em; position: relative; text-align: center; padding: 0 2vmin; }
-  .desc { font-size: clamp(13px, 1.9vmin, 22px); line-height: 1.4; color: #9a9a9a; position: relative; text-align: center; max-width: 34ch; padding: 0 2vmin; }
-  .price { font-size: clamp(16px, 2.8vmin, 34px); font-weight: 600; color: var(--c); position: relative; margin-top: 1vmin; }
+  .desc {
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(16px, 2.7vmin, 30px);
+    color: var(--muted);
+    max-width: 52ch;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .price {
+    font-weight: 500;
+    font-size: clamp(17px, 2.8vmin, 30px);
+    color: var(--gold);
+    letter-spacing: .08em;
+    margin-top: .3vmin;
+  }
 
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1.6vmin;
+    width: min(30vmin, 240px);
+    color: var(--gold);
+    flex: none;
+  }
+  .divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: .6;
+  }
+  .divider span { width: 6px; height: 6px; border: 1px solid currentColor; transform: rotate(45deg); }
+
+  /* Order confirmation */
   #done {
     position: fixed;
     inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgba(17, 17, 17, .92);
+    gap: 3vmin;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     opacity: 0;
     pointer-events: none;
-    transition: opacity .25s ease;
+    transition: opacity .3s ease;
   }
   #done.show { opacity: 1; pointer-events: auto; }
-  #done .icon { font-size: clamp(96px, 30vmin, 320px); transform: scale(.6); transition: transform .4s cubic-bezier(.2, 1.6, .4, 1); }
-  #done.show .icon { transform: scale(1); }
-  #done svg { position: absolute; width: 14vmin; height: 14vmin; right: 50%; bottom: 50%; transform: translate(calc(50% + 15vmin), calc(50% + 15vmin)); }
-  #done path { stroke-dasharray: 40; stroke-dashoffset: 40; }
-  #done.show path { transition: stroke-dashoffset .4s .2s ease; stroke-dashoffset: 0; }
+  #done svg { width: clamp(80px, 18vmin, 180px); color: var(--gold); }
+  #done circle { stroke-dasharray: 151; stroke-dashoffset: 151; }
+  #done path { stroke-dasharray: 30; stroke-dashoffset: 30; }
+  #done.show circle { transition: stroke-dashoffset .7s ease; stroke-dashoffset: 0; }
+  #done.show path { transition: stroke-dashoffset .4s .55s ease; stroke-dashoffset: 0; }
+  #done .dish {
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(24px, 5vmin, 54px);
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(1vmin);
+    transition: opacity .4s .3s ease, transform .4s .3s ease;
+    text-align: center;
+    padding: 0 6vmin;
+  }
+  #done.show .dish { opacity: 1; transform: none; }
 
   #dot {
     position: fixed;
-    top: 10px;
-    right: 10px;
-    width: 8px;
-    height: 8px;
+    top: 12px;
+    right: 12px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: #e5484d;
-    transition: background .3s ease;
+    background: #b5523b;
+    transition: opacity .3s ease;
   }
-  #dot.on { background: #30a46c; opacity: .35; }
+  #dot.on { opacity: 0; }
   body.off .item { opacity: .35; pointer-events: none; }
 </style>
 </head>
 <body class="off">
-<main id="grid"></main>
+<main class="frame">
+  <svg class="crest" viewBox="0 0 240 28" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+    <path d="M6 14H88"/><path d="M152 14H234"/>
+    <path d="M88 14c8 0 12-9 20-7 6 1.5 5 8 0 8-3.5 0-4-3.5-1.5-4.5"/>
+    <path d="M152 14c-8 0-12-9-20-7-6 1.5-5 8 0 8 3.5 0 4-3.5 1.5-4.5"/>
+    <path d="M120 6l5 8-5 8-5-8z" fill="currentColor" stroke="none"/>
+    <circle cx="3" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="237" cy="14" r="1.5" fill="currentColor" stroke="none"/>
+  </svg>
+  <ol id="list"></ol>
+  <svg class="crest bottom" viewBox="0 0 240 28" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+    <path d="M6 14H88"/><path d="M152 14H234"/>
+    <path d="M88 14c8 0 12-9 20-7 6 1.5 5 8 0 8-3.5 0-4-3.5-1.5-4.5"/>
+    <path d="M152 14c-8 0-12-9-20-7-6 1.5-5 8 0 8 3.5 0 4-3.5 1.5-4.5"/>
+    <path d="M120 6l5 8-5 8-5-8z" fill="currentColor" stroke="none"/>
+    <circle cx="3" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="237" cy="14" r="1.5" fill="currentColor" stroke="none"/>
+  </svg>
+</main>
+
 <div id="done">
-  <div class="icon"></div>
-  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#30a46c"/><path d="M6.5 12.5l3.5 3.5 7.5-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="26" cy="26" r="24" stroke-width="1.2" transform="rotate(-90 26 26)"/>
+    <path d="M16 27l7 7 13-15" stroke-width="1.6"/>
+  </svg>
+  <div class="dish"></div>
 </div>
 <div id="dot"></div>
 
 <script src="/live.js"></script>
 <script>
-  const grid = document.getElementById('grid');
+  const list = document.getElementById('list');
   const done = document.getElementById('done');
   const dot = document.getElementById('dot');
   let busy = false;
 
-  const icon = (item) => item.image
-    ? `<img src="${item.image}" alt="">`
-    : item.emoji;
-
   fetch('/menu.json').then((r) => r.json()).then(({ items }) => {
-    for (const item of items) {
+    items.forEach((item, i) => {
+      if (i > 0) {
+        const d = document.createElement('li');
+        d.className = 'divider';
+        d.setAttribute('aria-hidden', 'true');
+        d.innerHTML = '<span></span>';
+        list.appendChild(d);
+      }
+      const li = document.createElement('li');
       const b = document.createElement('button');
       b.className = 'item';
-      b.style.setProperty('--c', item.color || '#fff');
-      b.innerHTML = `<span class="icon">${icon(item)}</span><span class="name">${item.name}</span>`
+      b.innerHTML = `<span class="name">${item.name}</span>`
         + (item.description ? `<span class="desc">${item.description}</span>` : '')
         + (item.price ? `<span class="price">${item.price}</span>` : '');
       b.addEventListener('click', () => order(item));
-      grid.appendChild(b);
-    }
-    layout();
+      li.appendChild(b);
+      list.appendChild(li);
+    });
   });
-
-  // Pick the column count whose tiles are closest to square, avoiding empty cells.
-  function layout() {
-    const n = grid.children.length || 1;
-    let best = 1, bestScore = Infinity;
-    for (let cols = 1; cols <= n; cols++) {
-      const rows = Math.ceil(n / cols);
-      const score = Math.abs(Math.log((innerWidth / cols) / (innerHeight / rows))) + (rows * cols - n) * 0.5;
-      if (score < bestScore) { best = cols; bestScore = score; }
-    }
-    grid.style.setProperty('--cols', best);
-  }
-  addEventListener('resize', layout);
 
   async function order(item) {
     if (busy) return;
@@ -149,9 +240,9 @@
         body: JSON.stringify({ id: item.id }),
       });
       if (!r.ok) throw new Error();
-      done.querySelector('.icon').innerHTML = icon(item);
+      done.querySelector('.dish').textContent = item.name;
       done.classList.add('show');
-      setTimeout(() => { done.classList.remove('show'); busy = false; }, 1600);
+      setTimeout(() => { done.classList.remove('show'); busy = false; }, 2000);
     } catch {
       busy = false;
       setOnline(false);

@@ -21,6 +21,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
+  '.woff2': 'font/woff2',
 };
 
 const ROUTES = { '/': 'kiosk.html', '/kiosk': 'kiosk.html', '/display': 'display.html' };
