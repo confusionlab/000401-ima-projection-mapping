@@ -1,12 +1,28 @@
 {
   "items": [
-    { "id": "coffee", "name": "Coffee", "emoji": "☕", "color": "#c8874a" },
-    { "id": "tea", "name": "Tea", "emoji": "🍵", "color": "#7fbf6a" },
-    { "id": "juice", "name": "Juice", "emoji": "🧃", "color": "#f2a93b" },
-    { "id": "boba", "name": "Boba", "emoji": "🧋", "color": "#d9a978" },
-    { "id": "croissant", "name": "Croissant", "emoji": "🥐", "color": "#e8b04f" },
-    { "id": "donut", "name": "Donut", "emoji": "🍩", "color": "#ef7fb0" },
-    { "id": "cake", "name": "Cake", "emoji": "🍰", "color": "#f4c6d4" },
-    { "id": "icecream", "name": "Ice Cream", "emoji": "🍦", "color": "#9fd8f0" }
+    {
+      "id": "ultratech-tubers",
+      "name": "Ultratech Tubers",
+      "description": "Shredded laptop, potatoes, milk, cheese, salt, pepper",
+      "price": "$125",
+      "emoji": "🥔",
+      "color": "#f2b544"
+    },
+    {
+      "id": "crispy-uranium-sando",
+      "name": "Crispy Uranium Sando",
+      "description": "Sourdough bread, butter, uranium, burrata, crispy chicken cutlet",
+      "price": "$85",
+      "emoji": "🥪",
+      "color": "#7dff4f"
+    },
+    {
+      "id": "authentic-fiberglass-salad",
+      "name": "Authentic Fiberglass Salad",
+      "description": "Pink fiberglass, sliced cucumbers, diced onion, soy sauce, mirin, sesame seeds",
+      "price": "$35",
+      "emoji": "🥗",
+      "color": "#ff7ac0"
+    }
   ]
 }

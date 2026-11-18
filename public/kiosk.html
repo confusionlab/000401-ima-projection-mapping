@@ -42,6 +42,7 @@
     position: relative;
     overflow: hidden;
     transition: transform .15s ease, background .2s ease;
+    container-type: size;
   }
   .item::before {
     content: "";
@@ -53,9 +54,12 @@
   }
   .item:active { transform: scale(.96); }
   .item:active::before { opacity: .45; }
-  .icon { font-size: clamp(48px, 11vmin, 140px); line-height: 1; position: relative; }
+  .item .icon { font-size: clamp(44px, min(38cqw, 30cqh), 240px); line-height: 1; position: relative; margin-bottom: 1vmin; }
+  .icon { line-height: 1; position: relative; }
   .icon img { width: 1em; height: 1em; object-fit: contain; display: block; }
-  .name { font-size: clamp(16px, 2.6vmin, 32px); font-weight: 600; letter-spacing: .02em; position: relative; }
+  .name { font-size: clamp(18px, 3.2vmin, 40px); font-weight: 700; letter-spacing: .01em; position: relative; text-align: center; padding: 0 2vmin; }
+  .desc { font-size: clamp(13px, 1.9vmin, 22px); line-height: 1.4; color: #9a9a9a; position: relative; text-align: center; max-width: 34ch; padding: 0 2vmin; }
+  .price { font-size: clamp(16px, 2.8vmin, 34px); font-weight: 600; color: var(--c); position: relative; margin-top: 1vmin; }
 
   #done {
     position: fixed;
@@ -112,18 +116,25 @@
       const b = document.createElement('button');
       b.className = 'item';
       b.style.setProperty('--c', item.color || '#fff');
-      b.innerHTML = `<span class="icon">${icon(item)}</span><span class="name">${item.name}</span>`;
+      b.innerHTML = `<span class="icon">${icon(item)}</span><span class="name">${item.name}</span>`
+        + (item.description ? `<span class="desc">${item.description}</span>` : '')
+        + (item.price ? `<span class="price">${item.price}</span>` : '');
       b.addEventListener('click', () => order(item));
       grid.appendChild(b);
     }
     layout();
   });
 
-  // Pick a column count that keeps tiles roughly square for the current screen.
+  // Pick the column count whose tiles are closest to square, avoiding empty cells.
   function layout() {
     const n = grid.children.length || 1;
-    const cols = Math.min(n, Math.max(1, Math.round(Math.sqrt(n * innerWidth / innerHeight))));
-    grid.style.setProperty('--cols', cols);
+    let best = 1, bestScore = Infinity;
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const score = Math.abs(Math.log((innerWidth / cols) / (innerHeight / rows))) + (rows * cols - n) * 0.5;
+      if (score < bestScore) { best = cols; bestScore = score; }
+    }
+    grid.style.setProperty('--cols', best);
   }
   addEventListener('resize', layout);
 
