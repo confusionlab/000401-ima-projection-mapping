@@ -6,7 +6,8 @@
       "description": "Shredded laptop, potatoes, milk, cheese, salt, pepper",
       "price": "$125",
       "emoji": "🥔",
-      "color": "#f2b544"
+      "color": "#f2b544",
+      "image": "/img/ultratech-tubers.png"
     },
     {
       "id": "crispy-uranium-sando",
