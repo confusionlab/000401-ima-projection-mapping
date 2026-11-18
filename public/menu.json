@@ -22,7 +22,8 @@
       "description": "Pink fiberglass, sliced cucumbers, diced onion, soy sauce, mirin, sesame seeds",
       "price": "$35",
       "emoji": "🥗",
-      "color": "#ff7ac0"
+      "color": "#ff7ac0",
+      "image": "/img/fiberglass-salad.png"
     }
   ]
 }

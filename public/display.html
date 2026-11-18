@@ -127,6 +127,11 @@
     setTimeout(() => { el.remove(); playing = false; play(); }, DURATION);
   }
 
+  // Preload menu images so they appear instantly on the first order.
+  fetch('/menu.json').then((r) => r.json()).then(({ items }) => {
+    for (const { image } of items) if (image) new Image().src = image;
+  });
+
   function connect() {
     const es = new EventSource('/events');
     es.addEventListener('order', (e) => { queue.push(JSON.parse(e.data)); play(); });
