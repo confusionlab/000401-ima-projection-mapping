@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ const TYPES = {
 const ROUTES = { '/': 'kiosk.html', '/kiosk': 'kiosk.html', '/display': 'display.html' };
 
 const clients = new Set();
+const BOOT = Date.now().toString(36);
 let orderNo = 0;
 
 async function loadMenu() {
@@ -79,6 +81,7 @@ const server = http.createServer(async (req, res) => {
       Connection: 'keep-alive',
     });
     res.write('retry: 1500\n\n');
+    res.write(`event: hello\ndata: ${JSON.stringify({ boot: BOOT })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -105,6 +108,17 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET') return serveStatic(res, ROUTES[pathname] || pathname.slice(1));
 
   res.writeHead(405).end();
+});
+
+// Hot reload: tell every connected page to refresh when anything in public/ changes.
+let reloadTimer;
+fsSync.watch(ROOT, { recursive: true }, (_type, file) => {
+  if (!file || path.basename(file).startsWith('.')) return;
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => {
+    console.log(`↻ ${file}`);
+    broadcast('reload', { file });
+  }, 150);
 });
 
 // Keep SSE connections alive through idle Wi-Fi / proxies.

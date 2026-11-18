@@ -18,6 +18,10 @@ The terminal prints the LAN addresses, for example:
 
 There are no dependencies. You only need Node 18 or newer.
 
+### Hot reload
+
+Saving any file in `public/` (pages, `menu.json`, images) refreshes every open kiosk and display page. Saving `server.js` restarts the server, and the pages refresh once it's back. If the display is in the middle of an animation, it waits for that animation to finish before refreshing. Projection corner settings are kept.
+
 ## Display controls
 
 | Key                 | Action                                          |

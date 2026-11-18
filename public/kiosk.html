@@ -101,6 +101,7 @@
 </div>
 <div id="dot"></div>
 
+<script src="/live.js"></script>
 <script>
   const grid = document.getElementById('grid');
   const done = document.getElementById('done');
@@ -162,7 +163,8 @@
     dot.classList.toggle('on', on);
     document.body.classList.toggle('off', !on);
   }
-  const es = new EventSource('/events');
+  window.liveBusy = () => busy;
+  const es = window.liveEvents;
   es.onopen = () => setOnline(true);
   es.onerror = () => setOnline(false);
 </script>

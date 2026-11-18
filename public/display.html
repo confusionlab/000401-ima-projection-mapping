@@ -97,6 +97,7 @@
 <div class="h" data-i="2"></div>
 <div class="h" data-i="3"></div>
 
+<script src="/live.js"></script>
 <script>
   /*
    * Keys:  C = calibrate (drag corners; 1-4 + arrows to nudge, Shift = x10)
@@ -132,11 +133,9 @@
     for (const { image } of items) if (image) new Image().src = image;
   });
 
-  function connect() {
-    const es = new EventSource('/events');
-    es.addEventListener('order', (e) => { queue.push(JSON.parse(e.data)); play(); });
-  }
-  connect();
+  // Finish the current animation and queue before hot-reloading.
+  window.liveBusy = () => playing || queue.length > 0;
+  window.liveEvents.addEventListener('order', (e) => { queue.push(JSON.parse(e.data)); play(); });
 
   // ---------- Corner-pin projection mapping ----------
   let corners = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT.map((p) => [...p]);
