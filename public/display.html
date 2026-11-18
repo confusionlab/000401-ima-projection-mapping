@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Display</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body {
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  body.cal { cursor: default; }
+
+  /* Warped surface (corner-pin via matrix3d). */
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    transform-origin: 0 0;
+    overflow: hidden;
+  }
+  body.cal #stage {
+    outline: 2px solid #0af;
+    outline-offset: -2px;
+    background:
+      linear-gradient(#0af3 1px, transparent 1px) 0 0 / 10% 10%,
+      linear-gradient(90deg, #0af3 1px, transparent 1px) 0 0 / 10% 10%;
+  }
+
+  .show {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4vmin;
+  }
+  .glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120vmin;
+    height: 120vmin;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--c) 0%, transparent 60%);
+    transform: translate(-50%, -50%) scale(.2);
+    opacity: 0;
+  }
+  .icon { font-size: 42vmin; line-height: 1; position: relative; }
+  .icon img { width: 1em; height: 1em; object-fit: contain; display: block; }
+  .name {
+    position: relative;
+    font-size: 7vmin;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .show .glow { animation: glow var(--d) ease forwards; }
+  .show .icon { animation: pop var(--d) cubic-bezier(.2, 1.4, .4, 1) forwards; }
+  .show .name { animation: rise var(--d) ease forwards; }
+
+  @keyframes glow {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+    12%  { opacity: .55; transform: translate(-50%, -50%) scale(1); }
+    50%  { opacity: .35; transform: translate(-50%, -50%) scale(1.08); }
+    88%  { opacity: .5; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
+  }
+  @keyframes pop {
+    0%   { opacity: 0; transform: scale(.3) rotate(-12deg); filter: blur(20px); }
+    10%  { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); }
+    50%  { transform: scale(1.04) translateY(-1.5vmin); }
+    88%  { opacity: 1; transform: scale(1); filter: blur(0); }
+    100% { opacity: 0; transform: scale(1.3); filter: blur(16px); }
+  }
+  @keyframes rise {
+    0%, 6% { opacity: 0; transform: translateY(4vmin); }
+    16%    { opacity: 1; transform: translateY(0); }
+    88%    { opacity: 1; transform: translateY(0); }
+    100%   { opacity: 0; transform: translateY(-2vmin); }
+  }
+
+  .h {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+    border: 2px solid #0af;
+    background: #0af4;
+    cursor: grab;
+    display: none;
+    touch-action: none;
+    z-index: 2;
+  }
+  body.cal .h { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="h" data-i="0"></div>
+<div class="h" data-i="1"></div>
+<div class="h" data-i="2"></div>
+<div class="h" data-i="3"></div>
+
+<script>
+  /*
+   * Keys:  C = calibrate (drag corners; 1-4 + arrows to nudge, Shift = x10)
+   *        R = reset corners   T = test   F / double-click = fullscreen
+   */
+  const DURATION = 7000; // ms each order stays on screen
+  const stage = document.getElementById('stage');
+  const handles = [...document.querySelectorAll('.h')];
+  const KEY = 'pm-corners';
+  const DEFAULT = [[0, 0], [1, 0], [0, 1], [1, 1]]; // TL, TR, BL, BR (normalized)
+
+  // ---------- Order playback ----------
+  const queue = [];
+  let playing = false;
+
+  const icon = (item) => item.image ? `<img src="${item.image}" alt="">` : item.emoji;
+
+  function play() {
+    if (playing || !queue.length) return;
+    playing = true;
+    const { item } = queue.shift();
+    const el = document.createElement('div');
+    el.className = 'show';
+    el.style.setProperty('--c', item.color || '#fff');
+    el.style.setProperty('--d', DURATION + 'ms');
+    el.innerHTML = `<div class="glow"></div><div class="icon">${icon(item)}</div><div class="name">${item.name}</div>`;
+    stage.appendChild(el);
+    setTimeout(() => { el.remove(); playing = false; play(); }, DURATION);
+  }
+
+  function connect() {
+    const es = new EventSource('/events');
+    es.addEventListener('order', (e) => { queue.push(JSON.parse(e.data)); play(); });
+  }
+  connect();
+
+  // ---------- Corner-pin projection mapping ----------
+  let corners = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT.map((p) => [...p]);
+
+  const adj = (m) => [
+    m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],
+    m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5],
+    m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3],
+  ];
+  const mul = (a, b) => {
+    const c = Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += a[3 * i + k] * b[3 * k + j];
+      c[3 * i + j] = s;
+    }
+    return c;
+  };
+  const mulv = (m, v) => [
+    m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+    m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+    m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
+  ];
+  const basis = (p) => {
+    const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][1], 1, 1, 1];
+    const v = mulv(adj(m), [p[3][0], p[3][1], 1]);
+    return mul(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]);
+  };
+
+  function apply() {
+    const w = innerWidth, h = innerHeight;
+    const src = [[0, 0], [w, 0], [0, h], [w, h]];
+    const dst = corners.map(([x, y]) => [x * w, y * h]);
+    const t = mul(basis(dst), adj(basis(src)));
+    for (let i = 0; i < 9; i++) t[i] /= t[8];
+    stage.style.transform = `matrix3d(${[
+      t[0], t[3], 0, t[6],
+      t[1], t[4], 0, t[7],
+      0, 0, 1, 0,
+      t[2], t[5], 0, t[8],
+    ].join(',')})`;
+    handles.forEach((el, i) => {
+      el.style.left = dst[i][0] + 'px';
+      el.style.top = dst[i][1] + 'px';
+    });
+  }
+
+  let active = 0; // corner nudged by arrow keys (1-4 selects)
+  handles.forEach((el) => {
+    const i = +el.dataset.i;
+    el.addEventListener('pointerdown', (e) => {
+      active = i;
+      el.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        corners[i] = [ev.clientX / innerWidth, ev.clientY / innerHeight];
+        apply();
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        localStorage.setItem(KEY, JSON.stringify(corners));
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+  });
+
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'c') document.body.classList.toggle('cal');
+    else if (k === 'f') fullscreen();
+    else if (k === 'r') {
+      corners = DEFAULT.map((p) => [...p]);
+      localStorage.removeItem(KEY);
+      apply();
+    } else if (k === 't') {
+      queue.push({ item: { name: 'Test', emoji: '✨', color: '#0af' } });
+      play();
+    } else if (document.body.classList.contains('cal') && k.startsWith('arrow')) {
+      e.preventDefault();
+      const step = (e.shiftKey ? 10 : 1);
+      const dx = k === 'arrowleft' ? -step : k === 'arrowright' ? step : 0;
+      const dy = k === 'arrowup' ? -step : k === 'arrowdown' ? step : 0;
+      corners[active] = [corners[active][0] + dx / innerWidth, corners[active][1] + dy / innerHeight];
+      localStorage.setItem(KEY, JSON.stringify(corners));
+      apply();
+    } else if (k >= '1' && k <= '4') {
+      active = +k - 1;
+    }
+  });
+  addEventListener('dblclick', (e) => { if (!e.target.classList.contains('h')) fullscreen(); });
+  addEventListener('resize', apply);
+  apply();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "items": [
+    { "id": "coffee", "name": "Coffee", "emoji": "☕", "color": "#c8874a" },
+    { "id": "tea", "name": "Tea", "emoji": "🍵", "color": "#7fbf6a" },
+    { "id": "juice", "name": "Juice", "emoji": "🧃", "color": "#f2a93b" },
+    { "id": "boba", "name": "Boba", "emoji": "🧋", "color": "#d9a978" },
+    { "id": "croissant", "name": "Croissant", "emoji": "🥐", "color": "#e8b04f" },
+    { "id": "donut", "name": "Donut", "emoji": "🍩", "color": "#ef7fb0" },
+    { "id": "cake", "name": "Cake", "emoji": "🍰", "color": "#f4c6d4" },
+    { "id": "icecream", "name": "Ice Cream", "emoji": "🍦", "color": "#9fd8f0" }
+  ]
+}
