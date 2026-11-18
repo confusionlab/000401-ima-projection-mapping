@@ -142,8 +142,9 @@
   let wanted = null;  // latest ordered item
   let swapping = false;
 
+  let TIMING = null;
   import('/cloche.js')
-    .then((m) => { cloche = m.createCloche(lidLayer); })
+    .then((m) => { cloche = m.createCloche(lidLayer); TIMING = m.TIMING; })
     .catch((err) => console.warn('Cloche unavailable, swapping without it', err));
 
   const icon = (item) => item.image ? `<img src="${item.image}" alt="">` : item.emoji;
@@ -165,12 +166,53 @@
     swapping = true;
     try {
       while (wanted !== shown) {
-        if (cloche) await cloche.swap(() => put(wanted));
+        if (cloche) await cloche.swap(() => put(wanted), {
+          // Land the close clip's clink exactly as the cover shuts.
+          cover: () => playSfx('close', TIMING.cover - SFX.close.hit),
+          // Start the open clip so its sound begins as the cover starts lifting.
+          hold: () => playSfx('open', TIMING.hold - SFX.open.hit),
+        });
         else await put(wanted);
       }
     } finally {
       swapping = false;
     }
+  }
+
+  // ---------- Sound effects ----------
+  // hit = ms into the clip where the main sound lands; gain evens out the two clips' loudness.
+  const SFX = {
+    close: { url: '/sfx/close-lid.wav', hit: 420, gain: 0.9 },
+    open: { url: '/sfx/open-lid.wav', hit: 200, gain: 2.2 },
+  };
+  const audio = new (window.AudioContext || window.webkitAudioContext)();
+  for (const s of Object.values(SFX)) {
+    fetch(s.url).then((r) => r.arrayBuffer()).then((b) => audio.decodeAudioData(b)).then((buf) => { s.buffer = buf; });
+  }
+  // Browsers only allow sound after the page has been clicked or a key pressed once.
+  const unlock = () => { if (audio.state !== 'running') audio.resume(); };
+  addEventListener('pointerdown', unlock);
+  addEventListener('keydown', unlock);
+  unlock();
+
+  async function playSfx(name, delayMs = 0) {
+    const s = SFX[name];
+    if (!s.buffer) return;
+    const due = performance.now() + delayMs;
+    if (audio.state !== 'running') {
+      // Retry here too: after a reload the browser may allow it now (the page was clicked before).
+      await Promise.race([audio.resume().catch(() => {}), new Promise((r) => setTimeout(r, 150))]);
+      if (audio.state !== 'running') return;
+      delayMs = due - performance.now();
+    }
+    const src = audio.createBufferSource();
+    const gain = audio.createGain();
+    src.buffer = s.buffer;
+    gain.gain.value = s.gain;
+    src.connect(gain).connect(audio.destination);
+    // A negative delay means the clip should already be playing: skip into it instead.
+    const d = delayMs / 1000;
+    src.start(audio.currentTime + Math.max(0, d), Math.max(0, -d));
   }
 
   // Preload menu images so they appear instantly on the first order.

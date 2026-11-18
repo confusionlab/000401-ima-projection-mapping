@@ -24,7 +24,9 @@ Saving any file in `public/` (pages, `menu.json`, images) refreshes every open k
 
 ## Display controls
 
-The latest order stays still on screen until the next order replaces it. To change dishes, a 3D chrome cloche (three.js, bundled in `public/vendor/three`) comes down over the plate. The food swaps while it's covered, then the cloche tilts open and lifts away. It also comes back after a refresh or a reconnect.
+The latest order stays still on screen until the next order replaces it. To change dishes, a 3D chrome cloche (three.js, bundled in `public/vendor/three`) comes down over the plate. The food swaps while it's covered, then the cloche tilts open and lifts away. A closing sound plays as it lands and an opening sound as it lifts (`public/sfx/`).
+
+Browsers only play sound after the display page has been clicked or a key pressed once, so click the display or press `F` for fullscreen when you set it up. To skip that step entirely, start Chrome with `--autoplay-policy=no-user-gesture-required`. It also comes back after a refresh or a reconnect.
 
 
 | Key                 | Action                                          |

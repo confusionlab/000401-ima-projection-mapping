@@ -14,6 +14,9 @@ const ease = {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Phase lengths (ms). Exported so sound effects can be lined up with the motion.
+export const TIMING = { cover: 1100, hold: 350, reveal: 1300 };
+
 function buildLid(material) {
   // Profile in unit radius, Y up: rim flange, then a slightly flattened dome.
   const dome = [new THREE.Vector2(1.06, 0), new THREE.Vector2(1.06, 0.025), new THREE.Vector2(1.0, 0.04)];
@@ -143,12 +146,15 @@ export function createCloche(container, { plateScale = 0.55 } = {}) {
     });
   }
 
-  async function swap(onCovered) {
+  // hooks.cover() fires as the cover starts moving in, hooks.hold() once it's closed
+  // and the food has been swapped (the reveal starts TIMING.hold ms later).
+  async function swap(onCovered, hooks = {}) {
     const A = away();
     pivot.visible = shadow.visible = true;
 
     // Cover: glide in from above, near edge lands first, then the far edge closes.
-    await animate(1100, (t) => {
+    hooks.cover?.();
+    await animate(TIMING.cover, (t) => {
       const m = ease.inOut(span(t, 0, 0.7));
       return {
         y: lerp(A.y, 0, m),
@@ -158,10 +164,11 @@ export function createCloche(container, { plateScale = 0.55 } = {}) {
     });
 
     await onCovered();
-    await wait(350);
+    hooks.hold?.();
+    await wait(TIMING.hold);
 
     // Reveal: tilt the far edge up, then lift away the way it came.
-    await animate(1300, (t) => {
+    await animate(TIMING.reveal, (t) => {
       const tilt = ease.inOut(span(t, 0, 0.45));
       const go = ease.in(span(t, 0.3, 1));
       return {
