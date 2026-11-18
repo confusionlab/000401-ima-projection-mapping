@@ -28,6 +28,7 @@ const ROUTES = { '/': 'kiosk.html', '/kiosk': 'kiosk.html', '/display': 'display
 const clients = new Set();
 const BOOT = Date.now().toString(36);
 let orderNo = 0;
+let lastOrder = null; // re-sent to pages that (re)connect so the display keeps showing it
 
 async function loadMenu() {
   return JSON.parse(await fs.readFile(path.join(ROOT, 'menu.json'), 'utf8'));
@@ -82,6 +83,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.write('retry: 1500\n\n');
     res.write(`event: hello\ndata: ${JSON.stringify({ boot: BOOT })}\n\n`);
+    if (lastOrder) res.write(`event: order\ndata: ${JSON.stringify(lastOrder)}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -93,7 +95,7 @@ const server = http.createServer(async (req, res) => {
       const menu = await loadMenu();
       const item = menu.items.find((i) => i.id === id);
       if (!item) throw new Error('unknown item');
-      const order = { no: ++orderNo, item, at: Date.now() };
+      const order = (lastOrder = { no: ++orderNo, item, at: Date.now() });
       broadcast('order', order);
       console.log(`#${order.no} ${item.name}`);
       res.writeHead(200, { 'Content-Type': 'application/json' });

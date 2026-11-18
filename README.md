@@ -24,6 +24,9 @@ Saving any file in `public/` (pages, `menu.json`, images) refreshes every open k
 
 ## Display controls
 
+The latest order stays on screen until the next order replaces it. It also comes back after a refresh or a reconnect.
+
+
 | Key                 | Action                                          |
 | ------------------- | ----------------------------------------------- |
 | `F` / double-click  | Fullscreen                                      |
