@@ -34,13 +34,15 @@
       linear-gradient(90deg, #0af3 1px, transparent 1px) 0 0 / 10% 10%;
   }
 
-  .show {
+  /* The dish itself is static; the cloche (three.js canvas) covers it while it changes. */
+  @property --c { syntax: '<color>'; inherits: true; initial-value: transparent; }
+  #plate {
     position: absolute;
     inset: 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
+    transition: --c 1s ease;
   }
   .glow {
     position: absolute;
@@ -50,30 +52,12 @@
     height: 120vmin;
     border-radius: 50%;
     background: radial-gradient(circle, var(--c) 0%, transparent 60%);
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%);
     opacity: .5;
   }
   .icon { font-size: 55vmin; line-height: 1; position: relative; }
   .icon img { width: 1em; height: 1em; object-fit: contain; display: block; }
-
-  /* Enter, then hold still on screen until replaced. */
-  .show .glow { animation: glow-in .9s ease both; }
-  .show .icon { animation: pop-in .9s cubic-bezier(.2, 1.4, .4, 1) both; }
-  .show.out .glow { animation: glow-out .7s ease forwards; }
-  .show.out .icon { animation: pop-out .7s ease forwards; }
-
-  @keyframes glow-in {
-    from { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
-  }
-  @keyframes glow-out {
-    to { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
-  }
-  @keyframes pop-in {
-    from { opacity: 0; transform: scale(.3) rotate(-12deg); filter: blur(20px); }
-  }
-  @keyframes pop-out {
-    to { opacity: 0; transform: scale(1.3); filter: blur(16px); }
-  }
+  .cloche { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
   .h {
     position: absolute;
@@ -109,13 +93,16 @@
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage">
+  <div id="plate"><div class="glow"></div><div class="icon"></div></div>
+</div>
 <div class="h" data-i="0"></div>
 <div class="h" data-i="1"></div>
 <div class="h" data-i="2"></div>
 <div class="h" data-i="3"></div>
 <svg id="mask"></svg>
 
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
 <script src="/live.js"></script>
 <script>
   /*
@@ -131,24 +118,43 @@
 
   // ---------- Order playback ----------
   // The latest order stays on screen until the next one replaces it.
-  let current = null;
-  let busyUntil = 0;
+  // Changes happen under a 3D cloche: cover -> swap food -> reveal.
+  const plate = document.getElementById('plate');
+  const plateIcon = plate.querySelector('.icon');
+  let cloche = null;
+  let shown = null;   // item on the plate
+  let wanted = null;  // latest ordered item
+  let swapping = false;
+
+  import('/cloche.js')
+    .then((m) => { cloche = m.createCloche(stage); })
+    .catch((err) => console.warn('Cloche unavailable, swapping without it', err));
 
   const icon = (item) => item.image ? `<img src="${item.image}" alt="">` : item.emoji;
 
-  function show(item) {
-    if (current) {
-      const old = current;
-      old.classList.add('out');
-      setTimeout(() => old.remove(), 700);
+  async function put(item) {
+    if (item.image) {
+      const img = new Image();
+      img.src = item.image;
+      await img.decode().catch(() => {});
     }
-    const el = document.createElement('div');
-    el.className = 'show';
-    el.style.setProperty('--c', item.color || '#fff');
-    el.innerHTML = `<div class="glow"></div><div class="icon">${icon(item)}</div>`;
-    stage.appendChild(el);
-    current = el;
-    busyUntil = Date.now() + 1000;
+    plate.style.setProperty('--c', item.color || '#fff');
+    plateIcon.innerHTML = icon(item);
+    shown = item;
+  }
+
+  async function show(item) {
+    wanted = item;
+    if (swapping) return; // picked up when the current swap finishes
+    swapping = true;
+    try {
+      while (wanted !== shown) {
+        if (cloche) await cloche.swap(() => put(wanted));
+        else await put(wanted);
+      }
+    } finally {
+      swapping = false;
+    }
   }
 
   // Preload menu images so they appear instantly on the first order.
@@ -156,8 +162,8 @@
     for (const { image } of items) if (image) new Image().src = image;
   });
 
-  // Let a transition finish before hot-reloading.
-  window.liveBusy = () => Date.now() < busyUntil;
+  // Let a cloche swap finish before hot-reloading.
+  window.liveBusy = () => swapping;
   let shownNo = null; // ignore the same order re-sent after a reconnect
   window.liveEvents.addEventListener('order', (e) => {
     const { no, item } = JSON.parse(e.data);
